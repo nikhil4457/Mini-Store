@@ -13,3 +13,20 @@ export interface Product {
   tags: string[];
   featured: boolean;
 }
+
+export interface User {
+  id: string;
+  name: string;
+  email: string; // always stored lowercase
+  phone: string;
+  password: string; // plain text (kept simple for this project)
+  createdAt: string;
+}
+
+export type PublicUser = Omit<User, "password">;
+
+export interface Session {
+  id: string; // random value stored in the cookie
+  userId: string;
+  expiresAt: number; // ms timestamp
+}
