@@ -59,3 +59,9 @@ export function listCategories(): { name: string; count: number }[] {
   }
   return [...counts].map(([name, count]) => ({ name, count }));
 }
+
+// Called when an order is placed. Stock lives in memory, so it resets when the server restarts.
+export function reduceStock(productId: number, quantity: number): void {
+  const product = products.find((p) => p.id === productId);
+  if (product) product.stock -= quantity;
+}

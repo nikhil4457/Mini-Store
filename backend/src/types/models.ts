@@ -36,3 +36,38 @@ export interface CartItem {
   productId: number;
   quantity: number;
 }
+
+export interface DeliveryDetails {
+  fullName: string;
+  phone: string;
+  email: string;
+  addressLine1: string;
+  addressLine2: string; // optional, "" if not given
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryNotes: string; // optional, "" if not given
+}
+
+// A snapshot of a product at the time of purchase. If the product changes later, old orders stay correct.
+export interface OrderItem {
+  productId: number;
+  name: string;
+  image: string;
+  price: number;
+  quantity: number;
+  lineTotal: number;
+}
+
+export interface Order {
+  id: string; // e.g. "ORD-3F9A1C2B"
+  userId: string;
+  items: OrderItem[];
+  delivery: DeliveryDetails;
+  subtotal: number;
+  shippingFee: number;
+  total: number;
+  paymentMethod: "cod"; // cash on delivery
+  status: "placed";
+  placedAt: string; // ISO date
+}

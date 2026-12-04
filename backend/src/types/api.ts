@@ -53,3 +53,16 @@ export interface CartView {
 
 export type FieldErrors = Record<string, string>;
 export type Validator = (body: Record<string, unknown>) => FieldErrors;
+
+// What the checkout form sends. The two optional fields may be missing.
+export interface CheckoutBody {
+  fullName: string;
+  phone: string;
+  email: string;
+  addressLine1: string;
+  addressLine2?: string;
+  city: string;
+  state: string;
+  pincode: string;
+  deliveryNotes?: string;
+}

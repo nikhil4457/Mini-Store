@@ -3,4 +3,6 @@ export const env = {
   NODE_ENV: process.env.NODE_ENV ?? "development",
   isProd: process.env.NODE_ENV === "production",
   MAX_QTY_PER_ITEM: 10,
+  FREE_SHIPPING_THRESHOLD: 999, // orders at or above this ship free
+  SHIPPING_FEE: 99,
 };
