@@ -1,0 +1,5 @@
+export const env = {
+  PORT: Number(process.env.PORT) || 5000,
+  NODE_ENV: process.env.NODE_ENV ?? "development",
+  isProd: process.env.NODE_ENV === "production",
+};
