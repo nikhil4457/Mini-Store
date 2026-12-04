@@ -5,6 +5,5 @@ export class AppError extends Error {
     public errors?: Record<string, string>, // field-level errors for forms
   ) {
     super(message);
-    Object.setPrototypeOf(this, AppError.prototype);
   }
 }
