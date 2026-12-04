@@ -1,0 +1,10 @@
+export class AppError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public errors?: Record<string, string>, // field-level errors for forms
+  ) {
+    super(message);
+    Object.setPrototypeOf(this, AppError.prototype);
+  }
+}
