@@ -1,0 +1,472 @@
+{
+	"info": {
+		"_postman_id": "a1f2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+		"name": "Mini Store API",
+		"description": "Postman collection for the Mini Online Store backend.\n\nBase URL (dev): {{baseUrl}} = http://localhost:5000/api\n\n## Session handling\nThe API uses an httpOnly session cookie named `sid`, set by Signup/Login and cleared by Logout. Postman's cookie jar stores it automatically after those calls — no manual header work needed. Make sure the request URL host matches the cookie domain (localhost).\n\n## Error shape\nAll errors: `{ \"message\": \"...\" }` plus an optional `\"errors\": { field: msg }` for validation issues.\n\n## Important\n- Numbers in JSON bodies must be real numbers, not strings.\n- The server is in-memory: restarting it wipes users/sessions/carts/orders — sign up again after a restart.\n\nRun the folder \"0. Setup\" first (Health check + Signup) to get a session before testing Cart/Orders.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "mini-store"
+	},
+	"item": [
+		{
+			"name": "0. Setup",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/health",
+						"description": "Check that the server is running.\n\nAccess: Public\nSuccess: 200 `{ \"status\": \"ok\" }`"
+					},
+					"response": []
+				}
+			],
+			"description": "Verify the server is up before anything else."
+		},
+		{
+			"name": "1. Auth",
+			"item": [
+				{
+					"name": "Signup",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Created user\", function () {",
+									"    pm.expect(pm.response.code).to.eql(201);",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.user).to.have.property('id');",
+									"    pm.expect(body.user.email).to.eql(body.user.email.toLowerCase());",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"name\": \"Nikhil Soni\",\n  \"email\": \"nikhil@example.com\",\n  \"phone\": \"7769868825\",\n  \"password\": \"Secret123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/auth/signup",
+						"description": "Create a new account. User is signed in immediately (sets the `sid` cookie) — no login call needed afterwards.\n\nAccess: Public\n\nValidation rules:\n- name: 2–50 chars (trimmed)\n- email: valid format, stored lowercase\n- phone: 10-digit Indian mobile starting with 6/7/8/9\n- password: 8–128 chars, at least one letter AND one number\n\nSuccess: 201 `{ \"user\": <User> }`\n\nErrors:\n- 400 Validation failed → `errors` per field\n- 409 Email already registered (case-insensitive)"
+					},
+					"response": []
+				},
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Signed in\", function () {",
+									"    pm.expect(pm.response.code).to.eql(200);",
+									"    pm.expect(pm.response.json().user).to.have.property('id');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"email\": \"nikhil@example.com\",\n  \"password\": \"Secret123\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/auth/login",
+						"description": "Sign in with an existing account. Sets the `sid` cookie.\n\nAccess: Public\n\nSuccess: 200 `{ \"user\": <User> }`\n\nErrors:\n- 400 Missing fields → `errors.email` / `errors.password`\n- 401 Wrong email OR wrong password (identical message on purpose, no `errors` object)"
+					},
+					"response": []
+				},
+				{
+					"name": "Logout",
+					"request": {
+						"method": "POST",
+						"header": [],
+						"url": "{{baseUrl}}/auth/logout",
+						"description": "Sign out. Deletes the server session and clears the `sid` cookie.\n\nAccess: Public (works even when not signed in)\n\nSuccess: 200 `{ \"message\": \"Signed out.\" }`"
+					},
+					"response": []
+				},
+				{
+					"name": "Me",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/auth/me",
+						"description": "Who is signed in right now? Call on app load to restore session state.\n\nAccess: Public (reads the `sid` cookie)\n\nSuccess: always 200\n- Signed in: `{ \"user\": <User> }`\n- Guest: `{ \"user\": null }` (deliberately NOT a 401)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Profile",
+			"item": [
+				{
+					"name": "Get Profile",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/users/profile",
+						"description": "Details the user signed up with (Profile page).\n\nAccess: Sign-in needed (`sid` cookie)\n\nSuccess: 200 `{ \"user\": <User> }`\n\nErrors:\n- 401 `{ \"message\": \"Please sign in to continue.\" }`"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Products",
+			"item": [
+				{
+					"name": "List Products",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/products?category=&search=&minPrice=&maxPrice=&minRating=&inStock=&sort=",
+							"host": ["{{baseUrl}}"],
+							"path": ["products"],
+							"query": [
+								{
+									"key": "category",
+									"value": "",
+									"description": "Exact category name, case-insensitive: Electronics | Fashion | Home & Living | Fitness & Outdoors"
+								},
+								{
+									"key": "search",
+									"value": "",
+									"description": "Text matched against name, description, category, brand and tags",
+									"disabled": true
+								},
+								{
+									"key": "minPrice",
+									"value": "",
+									"description": "Number >= 0",
+									"disabled": true
+								},
+								{
+									"key": "maxPrice",
+									"value": "",
+									"description": "Number >= 0 (must be >= minPrice)",
+									"disabled": true
+								},
+								{
+									"key": "minRating",
+									"value": "",
+									"description": "0 to 5. Returns products rated at least this",
+									"disabled": true
+								},
+								{
+									"key": "inStock",
+									"value": "true",
+									"description": "\"true\" = only in-stock products; \"false\" = no filtering",
+									"disabled": true
+								},
+								{
+									"key": "sort",
+									"value": "",
+									"description": "price-asc | price-desc | rating | name-asc",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Product listing with filtering, searching and sorting. All query params optional and freely combinable.\n\nAccess: Public\n\nSuccess: 200 `{ \"products\": [<Product>...], \"total\": 24 }`\nNo matches is NOT an error: `{ \"products\": [], \"total\": 0 }`.\n\nErrors:\n- 400 Bad filter values → `errors` per param\n\nTip: category \"Home & Living\" contains \"&\" — keep it URL-encoded (Postman handles this automatically).\nTip: for the landing page featured section, fetch /products and keep items where featured === true (there are 6)."
+					},
+					"response": []
+				},
+				{
+					"name": "List Products — Category + Sort",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/products?category=Fashion&sort=price-asc",
+							"host": ["{{baseUrl}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "category", "value": "Fashion" },
+								{ "key": "sort", "value": "price-asc" }
+							]
+						},
+						"description": "Example: Fashion products sorted by price ascending."
+					},
+					"response": []
+				},
+				{
+					"name": "List Products — Search + Max Price",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/products?search=wireless&maxPrice=4000",
+							"host": ["{{baseUrl}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "search", "value": "wireless" },
+								{ "key": "maxPrice", "value": "4000" }
+							]
+						},
+						"description": "Example: search \"wireless\" with a max price of 4000."
+					},
+					"response": []
+				},
+				{
+					"name": "List Products — In Stock + Min Rating",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/products?inStock=true&minRating=4.5",
+							"host": ["{{baseUrl}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "inStock", "value": "true" },
+								{ "key": "minRating", "value": "4.5" }
+							]
+						},
+						"description": "Example: only in-stock products rated 4.5+."
+					},
+					"response": []
+				},
+				{
+					"name": "List Products — Category with spaces and &",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{baseUrl}}/products?category=Home%20%26%20Living",
+							"host": ["{{baseUrl}}"],
+							"path": ["products"],
+							"query": [
+								{ "key": "category", "value": "Home & Living" }
+							]
+						},
+						"description": "Example: category names contain spaces and \"&\" — the ampersand must be encoded (%26), which Postman does automatically."
+					},
+					"response": []
+				},
+				{
+					"name": "Categories",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/products/categories",
+						"description": "Category list with product counts — for the category filter / landing-page cards.\n\nAccess: Public\n\nSuccess: 200\n```\n{ \"categories\": [ { \"name\": \"Electronics\", \"count\": 6 }, ... ] }\n```\n(4 categories: Electronics, Fashion, Home & Living, Fitness & Outdoors)"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Product by Id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/products/1",
+						"description": "Single product details page.\n\nAccess: Public\nURL param: `:id` — the product's numeric id (edit the path, e.g. /products/3).\n\nSuccess: 200 `{ \"product\": <Product> }`\n\nErrors:\n- 400 `{ \"message\": \"Product id must be a number\" }` (e.g. /products/abc)\n- 404 `{ \"message\": \"Product not found\" }` (e.g. /products/999)"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "4. Cart",
+			"item": [
+				{
+					"name": "Get Cart",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/cart",
+						"description": "Load the cart (cart page, navbar badge, checkout summary). The cart is stored on the server per user; every cart endpoint returns the WHOLE updated cart — replace your local state with the response. Never calculate totals yourself; use `subtotal`.\n\nAccess: Sign-in needed. Every cart endpoint can return 401.\n\nLimits: at most 10 units of one product, never more than stock.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\nA new user gets `{ \"cart\": { \"items\": [], \"totalItems\": 0, \"subtotal\": 0 } }`"
+					},
+					"response": []
+				},
+				{
+					"name": "Add Item",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Cart updated\", function () {",
+									"    pm.expect([201]).to.include(pm.response.code);",
+									"    pm.expect(pm.response.json().cart).to.have.property('totalItems');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"productId\": 1,\n  \"quantity\": 2\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/cart/items",
+						"description": "\"Add to cart\". If the product is already in the cart, the quantity is INCREASED (no second line).\n\nAccess: Sign-in needed\n\nBody:\n- productId: required, whole number >= 1\n- quantity: optional, whole number 1–10, defaults to 1\n\nSuccess: 201 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid body → `errors.productId` / `errors.quantity`\n- 404 Product not found\n- 409 Out of stock / \"You can buy at most 10 of ...\""
+					},
+					"response": []
+				},
+				{
+					"name": "Update Item Quantity",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"quantity\": 5\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/cart/items/1",
+						"description": "Change the quantity of an item already in the cart (+/− buttons). This SETS the quantity, it does not add to it.\n\nAccess: Sign-in needed\nURL param: `:productId` (edit the path, e.g. /cart/items/1)\n\nBody: `{ \"quantity\": 5 }` — whole number 1–10. Quantity 0 is NOT allowed; use Delete to remove an item.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid quantity / non-numeric product id\n- 404 Item not in your cart\n- 409 Stock / maximum messages"
+					},
+					"response": []
+				},
+				{
+					"name": "Remove Item",
+					"request": {
+						"method": "DELETE",
+						"header": [],
+						"url": "{{baseUrl}}/cart/items/1",
+						"description": "Remove an item from the cart completely.\n\nAccess: Sign-in needed\nURL param: `:productId` (edit the path)\n\nSuccess: 200 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 `{ \"message\": \"Product id must be a number.\" }`\n- 404 `{ \"message\": \"This item is not in your cart.\" }`"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "5. Orders",
+			"item": [
+				{
+					"name": "Get States",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/orders/states",
+						"description": "Fill the \"State\" dropdown in the checkout form.\n\nAccess: Sign-in needed. Every order endpoint can return 401.\n\nSuccess: 200 `{ \"states\": [\"Andhra Pradesh\", ...] }` (36 states and union territories)"
+					},
+					"response": []
+				},
+				{
+					"name": "List My Orders",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/orders",
+						"description": "List the signed-in user's past orders (\"My orders\" page).\n\nAccess: Sign-in needed\n\nSuccess: 200 `{ \"orders\": [<Order>...] }` — newest first. No orders yet = `{ \"orders\": [] }`."
+					},
+					"response": []
+				},
+				{
+					"name": "Place Order",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test(\"Order placed\", function () {",
+									"    pm.expect(pm.response.code).to.eql(201);",
+									"    const body = pm.response.json();",
+									"    pm.expect(body.order).to.have.property('id');",
+									"    pm.environment.set(\"orderId\", body.order.id);",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"fullName\": \"Nikhil Soni\",\n  \"phone\": \"7769868825\",\n  \"email\": \"nikhil@example.com\",\n  \"addressLine1\": \"12 MG Road\",\n  \"addressLine2\": \"Near City Mall\",\n  \"city\": \"Pune\",\n  \"state\": \"Maharashtra\",\n  \"pincode\": \"411017\",\n  \"deliveryNotes\": \"Call before delivery\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{baseUrl}}/orders",
+						"description": "Place the order (\"Place order\" button). The server takes items from the SERVER CART — never send prices, items or totals. Saves the order id into {{orderId}} for the next request.\n\nAccess: Sign-in needed\n\nBody rules:\n- fullName: 2–50 chars, letters/spaces and . ' - only\n- phone: 10-digit mobile starting with 6–9\n- email: valid email\n- addressLine1: required, 5–100 chars\n- addressLine2: optional, up to 100 chars\n- city: 2–50 chars, letters/spaces and . ' - only\n- state: must exactly match a name from GET /orders/states\n- pincode: 6 digits, cannot start with 0\n- deliveryNotes: optional, up to 200 chars\n\nPricing (server-calculated): shippingFee = 0 if subtotal >= 999, otherwise 99; total = subtotal + shippingFee.\n\nServer steps: check cart not empty → check stock for EVERY item (nothing changes if any fails) → build order, reduce stock, save → empty the cart.\n\nSuccess: 201 `{ \"order\": <Order> }`. After this, GET /cart returns an empty cart.\n\nErrors:\n- 400 Invalid details → `errors` per field; or empty cart message\n- 409 Stock changed since the user last looked — show the message and reload the cart"
+					},
+					"response": []
+				},
+				{
+					"name": "Get Order by Id",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": "{{baseUrl}}/orders/{{orderId}}",
+						"description": "Order confirmation page / order details.\n\nAccess: Sign-in needed\nURL param: `:id` — the order id (auto-filled from Place Order via {{orderId}}, e.g. ORD-3F9A1C2B).\n\nSuccess: 200 `{ \"order\": <Order> }`\n\nErrors:\n- 404 `{ \"message\": \"Order not found.\" }` — also returned if the order belongs to a different user, so users cannot discover other people's orders."
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:5000/api",
+			"type": "string"
+		},
+		{
+			"key": "orderId",
+			"value": "",
+			"type": "string"
+		}
+	]
+}
