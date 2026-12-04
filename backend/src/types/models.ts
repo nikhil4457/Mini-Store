@@ -30,3 +30,9 @@ export interface Session {
   userId: string;
   expiresAt: number; // ms timestamp
 }
+
+// What we store: just the product id and how many. Prices are looked up at read time.
+export interface CartItem {
+  productId: number;
+  quantity: number;
+}
