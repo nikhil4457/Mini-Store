@@ -23,6 +23,7 @@ interface ErrorBody {
 api.interceptors.response.use(
   (response) => response,
   (error: unknown) => {
+    // acts as a type guard
     if (!axios.isAxiosError(error)) return Promise.reject(error);
 
     // No response at all: server down or network problem
