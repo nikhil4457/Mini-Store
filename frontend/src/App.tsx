@@ -11,18 +11,10 @@ export default function App() {
   const status = useAppSelector((s) => s.auth.status);
 
   useEffect(() => {
-    let cancelled = false;
     authApi
       .me()
-      .then((user) => {
-        if (!cancelled) dispatch(user ? setUser(user) : clearUser());
-      })
-      .catch(() => {
-        if (!cancelled) dispatch(clearUser());
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((user) => dispatch(user ? setUser(user) : clearUser()))
+      .catch(() => dispatch(clearUser()));
   }, [dispatch]);
 
   if (status === "loading") {

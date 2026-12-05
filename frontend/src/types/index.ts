@@ -100,3 +100,10 @@ export interface ProductFilters {
 /* ---------- errors ---------- */
 
 export type FieldErrors = Record<string, string>;
+
+/* ---------- response ---------- */
+
+export interface ProductsResponse {
+  products: Product[];
+  total: number;
+}

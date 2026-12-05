@@ -28,3 +28,9 @@ export function splitApiError(err: unknown): {
     formError: "Something went wrong. Please try again.",
   };
 }
+
+export function getErrorMessage(err: unknown): string {
+  return err instanceof Error
+    ? err.message
+    : "Something went wrong. Please try again.";
+}

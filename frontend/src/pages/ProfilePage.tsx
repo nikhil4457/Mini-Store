@@ -1,5 +1,5 @@
 import { useProfile } from "@/hooks/useAuth";
-import { splitApiError } from "@/api/apiError";
+import { getErrorMessage } from "@/api/apiError";
 import { formatDate } from "@/lib/format";
 import ErrorState from "@/components/common/ErrorState";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -34,7 +34,7 @@ export default function ProfilePage() {
 
       {isError && (
         <ErrorState
-          message={splitApiError(error).formError}
+          message={getErrorMessage(error)}
           onRetry={() => refetch()}
         />
       )}
