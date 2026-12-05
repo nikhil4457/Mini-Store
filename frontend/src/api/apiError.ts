@@ -11,3 +11,20 @@ export class ApiError extends Error {
     this.errors = errors;
   }
 }
+
+// Turns any thrown error into what a form needs:
+// per-field messages, plus a general message only when there are no field messages
+export function splitApiError(err: unknown): {
+  fieldErrors: FieldErrors;
+  formError: string;
+} {
+  if (err instanceof ApiError) {
+    const fieldErrors = err.errors ?? {};
+    const hasFields = Object.keys(fieldErrors).length > 0;
+    return { fieldErrors, formError: hasFields ? "" : err.message };
+  }
+  return {
+    fieldErrors: {},
+    formError: "Something went wrong. Please try again.",
+  };
+}

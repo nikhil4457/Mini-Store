@@ -1,11 +1,21 @@
-// components/layout/Navbar.tsx  (minimal for now; cart badge, user menu and mobile sheet come later)
 import { Link } from "react-router-dom";
+import { LogOut, Package, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import ThemeToggle from "./ThemeToggle";
 import { useAppSelector } from "@/app/hooks";
+import { useLogout } from "@/hooks/useAuth";
 
 export default function Navbar() {
   const user = useAppSelector((s) => s.auth.user);
+  const logout = useLogout();
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
@@ -13,19 +23,49 @@ export default function Navbar() {
         <Link to="/" className="text-lg font-bold">
           Mini Store
         </Link>
-        <nav className="flex items-center gap-2">
+
+        <nav className="flex items-center gap-1">
           <Button asChild variant="ghost">
             <Link to="/shop">Shop</Link>
           </Button>
+
           {user ? (
-            <Button asChild variant="ghost">
-              <Link to="/profile">{user.name}</Link>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost">{user.name.split(" ")[0]}</Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel className="truncate">
+                  {user.email}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/profile">
+                    <UserIcon /> Profile
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/orders">
+                    <Package /> My orders
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => logout.mutate()}>
+                  <LogOut /> Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
-            <Button asChild variant="ghost">
-              <Link to="/login">Sign in</Link>
-            </Button>
+            <>
+              <Button asChild variant="ghost">
+                <Link to="/login">Sign in</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/signup">Sign up</Link>
+              </Button>
+            </>
           )}
+
           <ThemeToggle />
         </nav>
       </div>
