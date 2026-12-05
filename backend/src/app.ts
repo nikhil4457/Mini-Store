@@ -1,5 +1,4 @@
 import express from "express";
-import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { env } from "./config/env";
@@ -11,7 +10,6 @@ export const app = express();
 
 app.set("trust proxy", 1);
 
-app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
 

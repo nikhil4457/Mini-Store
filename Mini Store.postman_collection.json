@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "a1f2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
 		"name": "Mini Store API",
-		"description": "Postman collection for the Mini Online Store backend.\n\nBase URL (dev): {{baseUrl}} = http://localhost:5000/api\n\n## Session handling\nThe API uses an httpOnly session cookie named `sid`, set by Signup/Login and cleared by Logout. Postman's cookie jar stores it automatically after those calls — no manual header work needed. Make sure the request URL host matches the cookie domain (localhost).\n\n## Error shape\nAll errors: `{ \"message\": \"...\" }` plus an optional `\"errors\": { field: msg }` for validation issues.\n\n## Important\n- Numbers in JSON bodies must be real numbers, not strings.\n- The server is in-memory: restarting it wipes users/sessions/carts/orders — sign up again after a restart.\n\nRun the folder \"0. Setup\" first (Health check + Signup) to get a session before testing Cart/Orders.",
+		"description": "Postman collection for the Mini Online Store backend.\n\nBase URL (dev): {{baseUrl}} = http://localhost:5000/api\n\n## Session handling\nThe API uses an httpOnly session cookie named `sid`, set by Signup/Login and cleared by Logout. Postman's cookie jar stores it automatically after those calls — no manual header work needed. Make sure the request URL host matches the cookie domain (localhost).\n\n## Error shape\nAll errors: `{ \"message\": \"...\" }` plus an optional `\"errors\": { field: msg }` for validation issues. Express itself rejects some malformed requests (broken URLs, unsupported encodings) with a generic `{ \"message\": \"Invalid request.\" }`; a body over ~100 KB returns 413 `{ \"message\": \"Request body is too large.\" }`.\n\n## Important\n- Numbers (productId, quantity) must be real JSON numbers, not strings.\n- Text fields (phone, pincode, name, ...) must be strings — a number where a string is expected is treated as EMPTY and reports \"... is required.\"\n- Passwords are NOT trimmed server-side — use them exactly as typed.\n- Sessions never expire server-side; only the browser cookie does (7 days). After a server restart the cookie is dead: /auth/me returns { \"user\": null } and protected endpoints return 401.\n- The server is in-memory: restarting it wipes users/sessions/carts/orders and stock resets — sign up again after a restart.\n\nRun the folder \"0. Setup\" first (Health check + Signup) to get a session before testing Cart/Orders.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"_exporter_id": "mini-store"
 	},
@@ -62,7 +62,7 @@
 							}
 						},
 						"url": "{{baseUrl}}/auth/signup",
-						"description": "Create a new account. User is signed in immediately (sets the `sid` cookie) — no login call needed afterwards.\n\nAccess: Public\n\nValidation rules:\n- name: 2–50 chars (trimmed)\n- email: valid format, stored lowercase\n- phone: 10-digit Indian mobile starting with 6/7/8/9\n- password: 8–128 chars, at least one letter AND one number\n\nSuccess: 201 `{ \"user\": <User> }`\n\nErrors:\n- 400 Validation failed → `errors` per field\n- 409 Email already registered (case-insensitive)"
+						"description": "Create a new account. User is signed in immediately (sets the `sid` cookie) — no login call needed afterwards.\n\nAccess: Public. All values are strings.\n\nValidation rules:\n- name: 2–50 chars (trimmed)\n- email: valid format, up to 254 chars, stored lowercase (trimmed)\n- phone: 10-digit Indian mobile starting with 6/7/8/9\n- password: 8–128 chars, at least one letter AND one number — NOT trimmed (a trailing space makes it a different password)\n\nSuccess: 201 `{ \"user\": <User> }`\n\nErrors:\n- 400 Validation failed → `errors` per field (a number sent instead of a string reports the field as \"required\")\n- 409 Email already registered (case-insensitive)"
 					},
 					"response": []
 				},
@@ -100,7 +100,7 @@
 							}
 						},
 						"url": "{{baseUrl}}/auth/login",
-						"description": "Sign in with an existing account. Sets the `sid` cookie.\n\nAccess: Public\n\nSuccess: 200 `{ \"user\": <User> }`\n\nErrors:\n- 400 Missing fields → `errors.email` / `errors.password`\n- 401 Wrong email OR wrong password (identical message on purpose, no `errors` object)"
+						"description": "Sign in with an existing account. Sets the `sid` cookie.\n\nAccess: Public. Both values are strings. Email is trimmed + lowercased before comparison; the password is compared exactly as typed (never trimmed).\n\nSuccess: 200 `{ \"user\": <User> }`\n\nErrors:\n- 400 Missing fields → `errors.email` / `errors.password`\n- 401 Wrong email OR wrong password (identical message on purpose, no `errors` object)"
 					},
 					"response": []
 				},
@@ -120,7 +120,7 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{baseUrl}}/auth/me",
-						"description": "Who is signed in right now? Call on app load to restore session state.\n\nAccess: Public (reads the `sid` cookie)\n\nSuccess: always 200\n- Signed in: `{ \"user\": <User> }`\n- Guest: `{ \"user\": null }` (deliberately NOT a 401)"
+						"description": "Who is signed in right now? Call on app load to restore session state.\n\nAccess: Public (reads the `sid` cookie)\n\nSuccess: always 200\n- Signed in: `{ \"user\": <User> }`\n- Guest: `{ \"user\": null }` (deliberately NOT a 401)\n- `{ \"user\": null }` also means a dead/unknown cookie, e.g. right after a server restart. Treat any 401 from a protected endpoint as \"signed out\": clear user and cart state."
 					},
 					"response": []
 				}
@@ -197,7 +197,7 @@
 								}
 							]
 						},
-						"description": "Product listing with filtering, searching and sorting. All query params optional and freely combinable.\n\nAccess: Public\n\nSuccess: 200 `{ \"products\": [<Product>...], \"total\": 24 }`\nNo matches is NOT an error: `{ \"products\": [], \"total\": 0 }`.\n\nErrors:\n- 400 Bad filter values → `errors` per param\n\nTip: category \"Home & Living\" contains \"&\" — keep it URL-encoded (Postman handles this automatically).\nTip: for the landing page featured section, fetch /products and keep items where featured === true (there are 6)."
+						"description": "Product listing with filtering, searching and sorting. All query params optional and freely combinable.\n\nAccess: Public\n\nEMPTY VALUES ARE IGNORED: an empty or blank param counts as \"not provided\" — only INVALID values (e.g. minPrice=abc, minRating=7) cause a 400.\n\nSuccess: 200 `{ \"products\": [<Product>...], \"total\": 24 }`\nNo matches is NOT an error: `{ \"products\": [], \"total\": 0 }`.\n\nErrors:\n- 400 Bad filter values → `errors` per param, e.g. minRating: \"minRating must be a number between 0 and 5\", inStock: \"inStock must be true or false\"\n\nTip: category \"Home & Living\" contains \"&\" — keep it URL-encoded (Postman handles this automatically).\nTip: for the landing page featured section, fetch /products and keep items where featured === true (there are 6).\nStock note: stock drops with every order — refetch instead of caching so \"out of stock\" stays accurate."
 					},
 					"response": []
 				},
@@ -303,7 +303,7 @@
 						"method": "GET",
 						"header": [],
 						"url": "{{baseUrl}}/cart",
-						"description": "Load the cart (cart page, navbar badge, checkout summary). The cart is stored on the server per user; every cart endpoint returns the WHOLE updated cart — replace your local state with the response. Never calculate totals yourself; use `subtotal`.\n\nAccess: Sign-in needed. Every cart endpoint can return 401.\n\nLimits: at most 10 units of one product, never more than stock.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\nA new user gets `{ \"cart\": { \"items\": [], \"totalItems\": 0, \"subtotal\": 0 } }`"
+						"description": "Load the cart (cart page, navbar badge, checkout summary). The cart is stored on the server per user; every cart endpoint returns the WHOLE updated cart — replace your local state with the response. Never calculate totals yourself; use `subtotal`.\n\nAccess: Sign-in needed. Every cart endpoint can return 401.\n\nLimits: at most 10 units of one product, never more than stock.\n\nCART CAN GO OUT OF DATE: stock is NOT re-checked when merely loading the cart. Each line carries the live `product.stock` — check it on the cart page: stock === 0 → \"Out of stock\"; quantity > stock → \"Only N left\". Consider disabling Checkout while any line is over stock. POST /orders is the final 409 safeguard.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\nA new user gets `{ \"cart\": { \"items\": [], \"totalItems\": 0, \"subtotal\": 0 } }`"
 					},
 					"response": []
 				},
@@ -341,7 +341,7 @@
 							}
 						},
 						"url": "{{baseUrl}}/cart/items",
-						"description": "\"Add to cart\". If the product is already in the cart, the quantity is INCREASED (no second line).\n\nAccess: Sign-in needed\n\nBody:\n- productId: required, whole number >= 1\n- quantity: optional, whole number 1–10, defaults to 1\n\nSuccess: 201 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid body → `errors.productId` / `errors.quantity`\n- 404 Product not found\n- 409 Out of stock / \"You can buy at most 10 of ...\""
+						"description": "\"Add to cart\". If the product is already in the cart, the quantity is INCREASED (no second line).\n\nAccess: Sign-in needed. Both body values are JSON numbers.\n\nBody:\n- productId: required, whole number >= 1\n- quantity: optional, whole number 1–10, defaults to 1\n\nSuccess: 201 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid body → `errors.productId` / `errors.quantity` (a non-integer quantity gives \"Quantity must be a whole number.\")\n- 404 Product not found\n- 409 Out of stock / \"You can buy at most N of ...\""
 					},
 					"response": []
 				},
@@ -365,7 +365,7 @@
 							}
 						},
 						"url": "{{baseUrl}}/cart/items/1",
-						"description": "Change the quantity of an item already in the cart (+/− buttons). This SETS the quantity, it does not add to it.\n\nAccess: Sign-in needed\nURL param: `:productId` (edit the path, e.g. /cart/items/1)\n\nBody: `{ \"quantity\": 5 }` — whole number 1–10. Quantity 0 is NOT allowed; use Delete to remove an item.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid quantity / non-numeric product id\n- 404 Item not in your cart\n- 409 Stock / maximum messages"
+						"description": "Change the quantity of an item already in the cart (+/− buttons). This SETS the quantity, it does not add to it.\n\nAccess: Sign-in needed\nURL param: `:productId` (edit the path, e.g. /cart/items/1)\n\nBody: `{ \"quantity\": 5 }` — JSON number, whole number 1–10. Quantity 0 is NOT allowed; use Delete to remove an item.\n\nSuccess: 200 `{ \"cart\": <Cart> }`\n\nErrors:\n- 400 Invalid quantity / non-numeric product id\n- 404 Item not in your cart\n- 409 Stock / maximum messages — NOTE: if the line is already above stock, even setting it to another value still above stock is rejected; set it to ≤ stock or delete the line"
 					},
 					"response": []
 				},
@@ -440,7 +440,7 @@
 							}
 						},
 						"url": "{{baseUrl}}/orders",
-						"description": "Place the order (\"Place order\" button). The server takes items from the SERVER CART — never send prices, items or totals. Saves the order id into {{orderId}} for the next request.\n\nAccess: Sign-in needed\n\nBody rules:\n- fullName: 2–50 chars, letters/spaces and . ' - only\n- phone: 10-digit mobile starting with 6–9\n- email: valid email\n- addressLine1: required, 5–100 chars\n- addressLine2: optional, up to 100 chars\n- city: 2–50 chars, letters/spaces and . ' - only\n- state: must exactly match a name from GET /orders/states\n- pincode: 6 digits, cannot start with 0\n- deliveryNotes: optional, up to 200 chars\n\nPricing (server-calculated): shippingFee = 0 if subtotal >= 999, otherwise 99; total = subtotal + shippingFee.\n\nServer steps: check cart not empty → check stock for EVERY item (nothing changes if any fails) → build order, reduce stock, save → empty the cart.\n\nSuccess: 201 `{ \"order\": <Order> }`. After this, GET /cart returns an empty cart.\n\nErrors:\n- 400 Invalid details → `errors` per field; or empty cart message\n- 409 Stock changed since the user last looked — show the message and reload the cart"
+						"description": "Place the order (\"Place order\" button). The server takes items from the SERVER CART — never send prices, items or totals. Saves the order id into {{orderId}} for the next request.\n\nAccess: Sign-in needed. ALL body values are STRINGS, including phone and pincode — a number where a string is expected reports the field as \"required\".\n\nBody rules:\n- fullName: 2–50 chars, letters/spaces and . ' - only\n- phone: 10-digit mobile starting with 6–9\n- email: valid email\n- addressLine1: required, 5–100 chars\n- addressLine2: optional, up to 100 chars\n- city: 2–50 chars, letters/spaces and . ' - only\n- state: must exactly match a name from GET /orders/states\n- pincode: 6 digits, cannot start with 0\n- deliveryNotes: optional, up to 200 chars\n\nPricing (server-calculated): shippingFee = 0 if subtotal >= 999, otherwise 99; total = subtotal + shippingFee.\n\nServer steps: check cart not empty → check stock for EVERY item (nothing changes if any fails) → build order, reduce stock, save → empty the cart.\n\nSuccess: 201 `{ \"order\": <Order> }`. After this, GET /cart returns an empty cart and product stock has dropped — refresh both.\n\nErrors:\n- 400 Invalid details → `errors` per field; or empty cart message\n- 409 Stock changed since the user last looked — show the message and reload the cart"
 					},
 					"response": []
 				},
