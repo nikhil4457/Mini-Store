@@ -30,6 +30,12 @@ export function splitApiError(err: unknown): {
 }
 
 export function getErrorMessage(err: unknown): string {
+  if (err instanceof ApiError) {
+    const firstFieldError = err.errors
+      ? Object.values(err.errors)[0]
+      : undefined;
+    return firstFieldError ?? err.message;
+  }
   return err instanceof Error
     ? err.message
     : "Something went wrong. Please try again.";

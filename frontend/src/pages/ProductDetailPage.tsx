@@ -9,6 +9,7 @@ import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
 import PriceTag from "@/components/product/PriceTag";
 import RatingStars from "@/components/product/RatingStars";
+import AddToCartButton from "@/components/product/AddToCartButton";
 
 function StockLabel({ stock }: { stock: number }) {
   if (stock === 0)
@@ -119,7 +120,7 @@ export default function ProductDetailPage() {
 
             <p className="text-muted-foreground">{product.description}</p>
 
-            {/* AddToCartButton + QuantitySelector go here in step 5 */}
+            <AddToCartButton product={product} />
 
             <div className="space-y-2 border-t pt-5">
               <p className="text-sm">

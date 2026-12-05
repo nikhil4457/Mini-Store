@@ -9,14 +9,14 @@ import { cn } from "cn";
 
 export default function ProductCard({ product }: { product: Product }) {
   const outOfStock = product.stock === 0;
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
 
   return (
     <Link to={`/products/${product.id}`} className="group block">
       <Card
         className={cn(
           "gap-0 overflow-hidden py-0 transition-all duration-200 group-hover:scale-[1.02] group-hover:shadow-md hover:border-muted-foreground hover:border-b-4 hover:border-r-4",
-          theme == "dark" ? "hover:bg-gray-800" : "hover:bg-amber-50",
+          resolvedTheme == "dark" ? "hover:bg-gray-800" : "hover:bg-amber-50",
         )}
       >
         <div className="relative aspect-square overflow-hidden bg-muted">
