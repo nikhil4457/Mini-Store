@@ -1,18 +1,23 @@
+import { lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
 import MainLayout from "@/components/layout/MainLayout";
 import ProtectedRoute from "@/components/layout/ProtectedRoute";
 import GuestRoute from "@/components/layout/GuestRoute";
-import LandingPage from "@/pages/LandingPage";
-import ShopPage from "@/pages/ShopPage";
-import ProductDetailPage from "@/pages/ProductDetailPage";
-import LoginPage from "@/pages/LoginPage";
-import SignupPage from "@/pages/SignupPage";
-import CartPage from "@/pages/CartPage";
-import CheckoutPage from "@/pages/CheckoutPage";
-import OrderConfirmationPage from "@/pages/OrderConfirmationPage";
-import OrdersPage from "@/pages/OrdersPage";
-import ProfilePage from "@/pages/ProfilePage";
-import NotFoundPage from "@/pages/NotFoundPage";
+
+// Each page becomes its own chunk, downloaded only when first visited
+const LandingPage = lazy(() => import("@/pages/LandingPage"));
+const ShopPage = lazy(() => import("@/pages/ShopPage"));
+const ProductDetailPage = lazy(() => import("@/pages/ProductDetailPage"));
+const LoginPage = lazy(() => import("@/pages/LoginPage"));
+const SignupPage = lazy(() => import("@/pages/SignupPage"));
+const CartPage = lazy(() => import("@/pages/CartPage"));
+const CheckoutPage = lazy(() => import("@/pages/CheckoutPage"));
+const OrderConfirmationPage = lazy(
+  () => import("@/pages/OrderConfirmationPage"),
+);
+const OrdersPage = lazy(() => import("@/pages/OrdersPage"));
+const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
+const NotFoundPage = lazy(() => import("@/pages/NotFoundPage"));
 
 export const router = createBrowserRouter([
   {

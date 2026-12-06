@@ -17,7 +17,7 @@ app.use("/api", apiRouter);
 app.use("/api", notFound);
 
 if (env.isProd) {
-  const clientDist = path.resolve(__dirname, "../../client/dist");
+  const clientDist = path.resolve(__dirname, "../../frontend/dist");
   app.use(express.static(clientDist));
   app.use((req, res, next) => {
     if (req.method !== "GET") return next();

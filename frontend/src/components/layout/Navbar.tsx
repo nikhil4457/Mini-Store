@@ -1,5 +1,12 @@
-import { Link } from "react-router-dom";
-import { LogOut, Package, ShoppingCart, User as UserIcon } from "lucide-react";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  LogOut,
+  Menu,
+  Package,
+  ShoppingCart,
+  User as UserIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -9,35 +16,58 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import ThemeToggle from "./ThemeToggle";
-import { useAppSelector } from "@/app/hooks";
+import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
+import { setMobileMenuOpen } from "@/store/uiSlice";
+import MusicToggle from "./MusicToggle";
 
 export default function Navbar() {
+  const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
+  const menuOpen = useAppSelector((s) => s.ui.mobileMenuOpen);
   const logout = useLogout();
   const { data: cart } = useCart();
+  const { pathname } = useLocation();
   const count = cart?.totalItems ?? 0;
 
-  return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-20 max-w-360 items-center justify-between px-4">
-        <Link to="/" className="text-xl font-bold">
-          Mini Store
-        </Link>
+  // Close the mobile menu whenever the page changes
+  useEffect(() => {
+    dispatch(setMobileMenuOpen(false));
+  }, [pathname, dispatch]);
 
-        <nav className="flex items-center gap-1 h-full">
-          <Button asChild variant="ghost" size="lg">
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-400 items-center justify-between px-4">
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            aria-label="Open menu"
+            onClick={() => dispatch(setMobileMenuOpen(true))}
+          >
+            <Menu className="h-5 w-5" />
+          </Button>
+          <Link to="/" className="text-lg font-bold">
+            Mini Store
+          </Link>
+        </div>
+
+        <nav className="flex items-center gap-1">
+          {/* Desktop-only links */}
+          <Button asChild variant="ghost" className="hidden md:inline-flex">
             <Link to="/shop">Shop</Link>
           </Button>
 
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            className="relative size-10"
-          >
+          <Button asChild variant="ghost" size="icon" className="relative">
             <Link to="/cart" aria-label={`Cart, ${count} items`}>
               <ShoppingCart className="h-5 w-5" />
               {count > 0 && (
@@ -48,48 +78,103 @@ export default function Navbar() {
             </Link>
           </Button>
 
-          {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="lg">
-                  {user.name.split(" ")[0]}
+          <div className="hidden items-center gap-1 md:flex">
+            {user ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost">{user.name.split(" ")[0]}</Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuLabel className="truncate">
+                    {user.email}
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <Link to="/profile">
+                      <UserIcon /> Profile
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link to="/orders">
+                      <Package /> My orders
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => logout.mutate()}>
+                    <LogOut /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <>
+                <Button asChild variant="ghost">
+                  <Link to="/login">Sign in</Link>
                 </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="truncate">
-                  {user.email}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link to="/profile">
-                    <UserIcon /> Profile
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link to="/orders">
-                    <Package /> My orders
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => logout.mutate()}>
-                  <LogOut /> Sign out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
-            <>
-              <Button asChild variant="ghost" size="lg">
-                <Link to="/login">Sign in</Link>
-              </Button>
-              <Button asChild size="lg">
-                <Link to="/signup">Sign up</Link>
-              </Button>
-            </>
-          )}
-
+                <Button asChild>
+                  <Link to="/signup">Sign up</Link>
+                </Button>
+              </>
+            )}
+          </div>
+          <MusicToggle />
           <ThemeToggle />
         </nav>
       </div>
+
+      {/* Mobile menu */}
+      <Sheet
+        open={menuOpen}
+        onOpenChange={(open) => dispatch(setMobileMenuOpen(open))}
+      >
+        <SheetContent side="left" className="w-72">
+          <SheetHeader>
+            <SheetTitle>Mini Store</SheetTitle>
+          </SheetHeader>
+
+          <div className="flex flex-col gap-1 px-4">
+            <Button asChild variant="ghost" className="justify-start">
+              <Link to="/shop">Shop</Link>
+            </Button>
+
+            {user ? (
+              <>
+                <p className="mt-4 truncate px-3 text-sm text-muted-foreground">
+                  {user.email}
+                </p>
+                <Button asChild variant="ghost" className="justify-start">
+                  <Link to="/profile">
+                    <UserIcon /> Profile
+                  </Link>
+                </Button>
+                <Button asChild variant="ghost" className="justify-start">
+                  <Link to="/orders">
+                    <Package /> My orders
+                  </Link>
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="justify-start"
+                  onClick={() => {
+                    dispatch(setMobileMenuOpen(false));
+                    logout.mutate();
+                  }}
+                >
+                  <LogOut /> Sign out
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="ghost" className="justify-start">
+                  <Link to="/login">Sign in</Link>
+                </Button>
+                <Button asChild className="mt-2">
+                  <Link to="/signup">Sign up</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </header>
   );
 }

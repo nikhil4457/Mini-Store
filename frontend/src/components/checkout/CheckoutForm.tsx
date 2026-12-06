@@ -352,7 +352,7 @@ export default function CheckoutForm({ cart, onPlaced }: CheckoutFormProps) {
           <Button
             type="submit"
             form="checkout-form"
-            className="w-full"
+            className="mx-auto mt-6 flex max-w-xl min-w-[min(24rem,100%)] lg:min-w-64 h-8 card-hover"
             disabled={placeOrder.isPending}
           >
             {placeOrder.isPending && <Loader2 className="animate-spin" />}

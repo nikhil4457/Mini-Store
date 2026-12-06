@@ -1,5 +1,5 @@
 /* Lift-and-outline hover effect for clickable cards */
-.card-hover {
+/* .card-hover {
   transition: all 300ms;
 }
 
@@ -9,3 +9,14 @@
   border-color: var(--muted-foreground);
   transform: scale(1.02);
 }
+
+.card-hover-big {
+  transition: all 300ms;
+}
+
+.card-hover-big:hover {
+  border-right-width: 6px;
+  border-bottom-width: 6px;
+  border-color: var(--muted-foreground);
+  transform: scale(1.02);
+} */

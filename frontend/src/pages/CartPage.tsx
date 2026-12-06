@@ -65,7 +65,7 @@ export default function CartPage() {
           ))}
         </ul>
 
-        <div className="order-first lg:order-none lg:sticky lg:top-24">
+        <div className="order-first lg:order-none lg:sticky lg:top-24 ">
           <OrderSummary subtotal={cart.subtotal}>
             {hasProblems && (
               <p role="alert" className="text-sm text-destructive">
@@ -73,11 +73,14 @@ export default function CartPage() {
               </p>
             )}
             {hasProblems ? (
-              <Button className="w-full" disabled>
+              <Button className="mx-auto mt-6 flex max-w-sm h-8" disabled>
                 Proceed to checkout
               </Button>
             ) : (
-              <Button asChild className="w-full">
+              <Button
+                asChild
+                className="mx-auto mt-6 flex max-w-sm h-8 card-hover"
+              >
                 <Link to="/checkout">Proceed to checkout</Link>
               </Button>
             )}
