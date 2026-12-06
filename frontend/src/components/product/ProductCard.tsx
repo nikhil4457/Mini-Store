@@ -15,7 +15,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <Link to={`/products/${product.id}`} className="group block">
       <Card
         className={cn(
-          "gap-0 overflow-hidden py-0 transition-all duration-200 group-hover:scale-[1.02] group-hover:shadow-md hover:border-muted-foreground hover:border-b-4 hover:border-r-4",
+          "gap-0 overflow-hidden py-0 transition-all duration-300 card-hover",
           resolvedTheme == "dark" ? "hover:bg-gray-800" : "hover:bg-amber-50",
         )}
       >

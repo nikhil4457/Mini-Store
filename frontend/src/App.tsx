@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { authApi } from "@/api/auth.api";
 import { clearUser, setUser } from "@/store/authSlice";
 import Spinner from "@/components/common/Spinner";
+import "./App.css";
 
 export default function App() {
   const dispatch = useAppDispatch();

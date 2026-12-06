@@ -4,7 +4,7 @@ import { Provider } from "react-redux";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { ThemeProvider } from "next-themes";
-import "./index.css";
+import "./lightGreenIndex.css";
 import App from "./App";
 import { store } from "@/app/store";
 import { queryClient } from "@/app/queryClient";
