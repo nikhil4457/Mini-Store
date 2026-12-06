@@ -69,7 +69,7 @@ export default function CartPage() {
           <OrderSummary subtotal={cart.subtotal}>
             {hasProblems && (
               <p role="alert" className="text-sm text-destructive">
-                Fix the items marked above before checking out.
+                Fix the items marked before checking out.
               </p>
             )}
             {hasProblems ? (

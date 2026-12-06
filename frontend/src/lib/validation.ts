@@ -1,4 +1,9 @@
-import type { FieldErrors, LoginInput, SignupInput } from "@/types";
+import type {
+  FieldErrors,
+  LoginInput,
+  SignupInput,
+  DeliveryDetails,
+} from "@/types";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -54,5 +59,46 @@ export function validateSignup(values: SignupInput): FieldErrors {
     email: validateEmail(values.email),
     phone: validatePhone(values.phone),
     password: validateNewPassword(values.password),
+  });
+}
+
+const PINCODE_REGEX = /^[1-9]\d{5}$/;
+const LETTERS_REGEX = /^[\p{L}\s.'-]+$/u;
+
+function validateLettersText(value: string, label: string): string | undefined {
+  const v = value.trim();
+  if (!v) return `${label} is required.`;
+  if (v.length < 2 || v.length > 50)
+    return `${label} must be 2 to 50 characters.`;
+  if (!LETTERS_REGEX.test(v))
+    return `${label} can only contain letters, spaces and . ' -`;
+}
+
+export function validateDelivery(v: DeliveryDetails): FieldErrors {
+  const address1 = v.addressLine1.trim();
+  return collect({
+    fullName: validateLettersText(v.fullName, "Full name"),
+    phone: validatePhone(v.phone),
+    email: validateEmail(v.email),
+    addressLine1: !address1
+      ? "Address is required."
+      : address1.length < 5 || address1.length > 100
+        ? "Address must be 5 to 100 characters."
+        : undefined,
+    addressLine2:
+      v.addressLine2.trim().length > 100
+        ? "Keep this under 100 characters."
+        : undefined,
+    city: validateLettersText(v.city, "City"),
+    state: v.state ? undefined : "Select a state.",
+    pincode: !v.pincode.trim()
+      ? "Pincode is required."
+      : PINCODE_REGEX.test(v.pincode.trim())
+        ? undefined
+        : "Enter a valid 6-digit pincode.",
+    deliveryNotes:
+      v.deliveryNotes.trim().length > 200
+        ? "Keep this under 200 characters."
+        : undefined,
   });
 }

@@ -22,17 +22,22 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        <Link to="/" className="text-lg font-bold">
+      <div className="mx-auto flex h-20 max-w-360 items-center justify-between px-4">
+        <Link to="/" className="text-xl font-bold">
           Mini Store
         </Link>
 
-        <nav className="flex items-center gap-1">
-          <Button asChild variant="ghost">
+        <nav className="flex items-center gap-1 h-full">
+          <Button asChild variant="ghost" size="lg">
             <Link to="/shop">Shop</Link>
           </Button>
 
-          <Button asChild variant="ghost" size="icon" className="relative">
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className="relative size-10"
+          >
             <Link to="/cart" aria-label={`Cart, ${count} items`}>
               <ShoppingCart className="h-5 w-5" />
               {count > 0 && (
@@ -46,7 +51,9 @@ export default function Navbar() {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost">{user.name.split(" ")[0]}</Button>
+                <Button variant="ghost" size="lg">
+                  {user.name.split(" ")[0]}
+                </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuLabel className="truncate">
@@ -71,10 +78,10 @@ export default function Navbar() {
             </DropdownMenu>
           ) : (
             <>
-              <Button asChild variant="ghost">
+              <Button asChild variant="ghost" size="lg">
                 <Link to="/login">Sign in</Link>
               </Button>
-              <Button asChild>
+              <Button asChild size="lg">
                 <Link to="/signup">Sign up</Link>
               </Button>
             </>
