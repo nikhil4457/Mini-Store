@@ -63,10 +63,10 @@ export default function CategoryCards() {
               <Link key={c.name} to={to} className="group">
                 <Card
                   className={cn(
-                    "items-center gap-2 px-4 py-6 text-center card-hover",
+                    "items-center gap-2 px-4 py-6 text-center card-hover bg-transparent",
                     resolvedTheme == "dark"
-                      ? "hover:bg-gray-800"
-                      : "hover:bg-amber-50",
+                      ? "hover:bg-linear-to-br hover:from-gray-900/75  hover:via-gray-800/65 hover:to-gray-700/65"
+                      : "hover:bg-linear-to-br hover:from-amber-300/65  hover:via-amber-100/65 hover:to-amber-50/65",
                   )}
                 >
                   <Icon className="h-8 w-8 text-primary" />

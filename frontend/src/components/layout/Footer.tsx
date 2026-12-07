@@ -24,7 +24,7 @@ export default function Footer() {
         </nav>
       </div>
       <div className="border-t py-4 text-center text-xs text-muted-foreground">
-        © {new Date().getFullYear()} Mini Store. A demo project.
+        © {new Date().getFullYear()} Mini Store. Made by Nikhil Soni.
       </div>
     </footer>
   );

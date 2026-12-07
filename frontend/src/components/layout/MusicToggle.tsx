@@ -35,9 +35,16 @@ export default function MusicToggle() {
         aria-pressed={playing}
         aria-label={playing ? "Pause lofi music" : "Play lofi music"}
         title={playing ? "Pause music" : "Play lofi music"}
+        className={cn(
+          "hover:border-2 hover:border-foreground",
+          playing && "bg-gray-500 hover:bg-gray-500 hover:dark:bg-gray-500",
+        )}
       >
         <Music
-          className={cn("h-5 w-5", playing && "animate-pulse text-primary")}
+          className={cn(
+            "h-5 w-5",
+            playing && "animate-[spin_3s_linear_infinite] text-primary",
+          )}
         />
       </Button>
 

@@ -38,7 +38,7 @@ export default function Hero() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-primary-foreground/40 bg-transparent text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground md:card-hover-big md:h-14 md:w-36 md:text-sm sm:card-hover sm:h-10 "
+                className="border-primary-foreground/40 bg-transparent  hover:bg-primary-foreground/10 md:card-hover-big md:h-14 md:w-36 md:text-sm sm:card-hover sm:h-10 "
               >
                 <Link to="/signup">Create an account</Link>
               </Button>

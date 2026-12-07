@@ -73,25 +73,28 @@ export default function ShopPage() {
             />
 
             {/* Mobile filters in a slide-over sheet */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="outline" className="lg:hidden">
-                  <SlidersHorizontal />
-                  Filters{activeCount > 0 && ` (${activeCount})`}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-80 overflow-y-auto">
-                <SheetHeader>
-                  <SheetTitle>Filter products</SheetTitle>
-                </SheetHeader>
-                <div className="px-4 pb-6">{panel}</div>
-              </SheetContent>
-            </Sheet>
 
-            <SortSelect
-              value={filters.sort ?? ""}
-              onChange={(sort) => updateFilters({ sort })}
-            />
+            <div className="flex gap-3 justify-between">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="outline" className="lg:hidden w-1/3">
+                    <SlidersHorizontal />
+                    Filters{activeCount > 0 && ` (${activeCount})`}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-80 overflow-y-auto">
+                  <SheetHeader>
+                    <SheetTitle>Filter products</SheetTitle>
+                  </SheetHeader>
+                  <div className="px-4 pb-6">{panel}</div>
+                </SheetContent>
+              </Sheet>
+
+              <SortSelect
+                value={filters.sort ?? ""}
+                onChange={(sort) => updateFilters({ sort })}
+              />
+            </div>
           </div>
 
           {data && (

@@ -41,7 +41,10 @@ export default function ValueProps() {
   return (
     <section className="grid gap-6 rounded-2xl bg-muted px-6 py-8 sm:grid-cols-2 lg:grid-cols-4">
       {PROPS.map(({ icon: Icon, title, text }) => (
-        <div key={title} className="flex flex-col gap-2 items-center">
+        <div
+          key={title}
+          className="flex flex-col gap-2 items-center text-center"
+        >
           <div className="flex gap-2">
             <Icon className="h-6 w-6 shrink-0 text-primary" />
             <h3 className="font-medium">{title}</h3>
