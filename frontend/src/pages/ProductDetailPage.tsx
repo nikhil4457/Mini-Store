@@ -57,7 +57,7 @@ export default function ProductDetailPage() {
 
   return (
     <div>
-      <Button asChild variant="ghost" className="mb-4 -ml-3">
+      <Button asChild variant="ghost" size="lg" className="mb-4 -ml-1">
         <Link to="/shop">
           <ArrowLeft /> Back to shop
         </Link>
@@ -101,7 +101,7 @@ export default function ProductDetailPage() {
               <p className="text-sm uppercase tracking-wide text-muted-foreground">
                 {product.brand}
               </p>
-              <h1 className="text-3xl font-bold leading-tight">
+              <h1 className="text-3xl font-bold leading-tight font-tt-chocolates tracking-wider">
                 {product.name}
               </h1>
               <RatingStars

@@ -38,7 +38,7 @@ export default function ProductCard({ product }: { product: Product }) {
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
             {product.brand}
           </p>
-          <h3 className="line-clamp-2 font-medium leading-snug">
+          <h3 className="line-clamp-2 font-semibold leading-snug text-base font-tt-chocolates tracking-wide">
             {product.name}
           </h3>
           <RatingStars

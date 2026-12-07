@@ -14,7 +14,7 @@ export default function Hero() {
           <p className="text-sm font-medium uppercase tracking-widest opacity-80">
             Welcome to Mini Store
           </p>
-          <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
+          <h1 className="text-5xl font-bold leading-tight sm:text-6xl font-super-chips">
             Everyday things, picked with care.
           </h1>
           <p className="text-lg opacity-90">

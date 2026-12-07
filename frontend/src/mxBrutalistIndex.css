@@ -2,6 +2,37 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@font-face {
+  font-family: "Matcha Squishy";
+  src: url("/fonts/matcha-squishy.otf") format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Super Chips";
+  src: url("/fonts/super-chips.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "The Bambank Script";
+  src: url("/fonts/the-bambank-script.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dafora";
+  src: url("/fonts/dafora.otf") format("opentype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cocogoose";
+  src: url("/fonts/cocogoose-classic-medium-trial.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "TT Chocolates";
+  src: url("/fonts/tt-chocolates-regular.otf") format("opentype");
+  font-display: swap;
+}
+
 :root {
   --background: oklch(0.9923 0.0104 91.4994);
   --foreground: oklch(0.1759 0.0275 161.2531);
@@ -156,6 +187,12 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
+  --font-matcha-squishy: "Matcha Squishy", cursive;
+  --font-super-chips: "Super Chips", monospace;
+  --font-the-bambank-script: "The Bambank Script", cursive;
+  --font-dafora: "Dafora", cursive;
+  --font-cocogoose: "Cocogoose", sans-serif;
+  --font-tt-chocolates: "TT Chocolates", sans-serif;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

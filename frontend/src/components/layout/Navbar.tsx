@@ -56,7 +56,10 @@ export default function Navbar() {
           >
             <Menu className="h-5 w-5" />
           </Button>
-          <Link to="/" className="text-lg font-bold">
+          <Link
+            to="/"
+            className="text-xl font-bold font-matcha-squishy tracking-widest"
+          >
             Mini Store
           </Link>
         </div>

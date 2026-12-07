@@ -13,9 +13,11 @@ export default function FeaturedProducts() {
   const featured = data?.products.filter((p) => p.featured) ?? [];
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-6 ">
       <div className="flex items-end justify-between gap-4">
-        <h2 className="text-2xl font-bold">Featured products</h2>
+        <h2 className="text-2xl font-bold font-dafora tracking-widest">
+          Featured products
+        </h2>
         <Button asChild variant="link" className="p-0">
           <Link to="/shop">View all</Link>
         </Button>

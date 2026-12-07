@@ -16,7 +16,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 
-// Set this to a bit above your most expensive product
+// Normally set to a bit above the most expensive product
 const PRICE_CEILING = 10000;
 
 interface PriceRangeProps {

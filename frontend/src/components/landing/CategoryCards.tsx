@@ -36,7 +36,9 @@ export default function CategoryCards() {
 
   return (
     <section className="space-y-6">
-      <h2 className="text-2xl font-bold">Shop by category</h2>
+      <h2 className="text-2xl font-bold font-dafora tracking-wider">
+        Shop by category
+      </h2>
 
       {isPending && (
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
