@@ -8,6 +8,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
+import { cn } from "cn";
+import { HOVER_BG_GRADIENT } from "@/lib/utils";
 
 export default function OrdersPage() {
   const { data: orders, isPending, isError, error, refetch } = useOrders();
@@ -49,7 +51,9 @@ export default function OrdersPage() {
             return (
               <li key={order.id}>
                 <Link to={`/order/${order.id}`} className="block">
-                  <Card className="transition-shadow hover:shadow-md">
+                  <Card
+                    className={"card-hover bg-transparent " + HOVER_BG_GRADIENT}
+                  >
                     <CardContent className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
                         <div>

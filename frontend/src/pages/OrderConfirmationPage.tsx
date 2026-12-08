@@ -128,10 +128,10 @@ export default function OrderConfirmationPage() {
       </Card>
 
       <div className="flex flex-col justify-center gap-3 sm:flex-row">
-        <Button asChild>
+        <Button asChild size="lg" className="card-hover">
           <Link to="/shop">Continue shopping</Link>
         </Button>
-        <Button asChild variant="outline">
+        <Button asChild variant="outline" size="lg" className="card-hover">
           <Link to="/orders">View my orders</Link>
         </Button>
       </div>

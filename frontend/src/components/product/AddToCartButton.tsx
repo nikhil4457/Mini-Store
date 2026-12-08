@@ -48,7 +48,12 @@ export default function AddToCartButton({ product }: { product: Product }) {
             max={remaining}
             onChange={setQuantity}
           />
-          <Button onClick={handleAdd} disabled={add.isPending}>
+          <Button
+            onClick={handleAdd}
+            disabled={add.isPending}
+            size="lg"
+            className="card-hover"
+          >
             {add.isPending ? (
               <Loader2 className="animate-spin" />
             ) : (

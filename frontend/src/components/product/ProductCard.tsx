@@ -4,21 +4,18 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import PriceTag from "./PriceTag";
 import RatingStars from "./RatingStars";
-import { useTheme } from "next-themes";
 import { cn } from "cn";
+import { HOVER_BG_GRADIENT } from "@/lib/utils";
 
 export default function ProductCard({ product }: { product: Product }) {
   const outOfStock = product.stock === 0;
-  const { resolvedTheme } = useTheme();
 
   return (
     <Link to={`/products/${product.id}`} className="group block">
       <Card
         className={cn(
-          "gap-0 overflow-hidden py-0 transition-all duration-300 card-hover bg-transparent",
-          resolvedTheme == "dark"
-            ? "hover:bg-linear-to-br hover:from-gray-950/75  hover:via-gray-800/65 hover:to-gray-700/65"
-            : "hover:bg-linear-to-br hover:from-amber-300/65  hover:via-amber-100/65 hover:to-amber-50/65",
+          "gap-0 overflow-hidden py-0 transition-all duration-300 bg-transparent card-hover ",
+          HOVER_BG_GRADIENT,
         )}
       >
         <div className="relative aspect-square overflow-hidden bg-muted">

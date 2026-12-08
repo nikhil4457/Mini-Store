@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import MusicToggle from "./MusicToggle";
 import Spinner from "@/components/common/Spinner";
 import backgroundDoodle from "@/assets/background-doodle.png";
 
@@ -33,6 +34,7 @@ export default function MainLayout() {
         </Suspense>
       </main>
       <Footer />
+      <MusicToggle />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export default function ThemeToggle() {
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="lg"
           className="size-10"
           aria-label="Change theme"
         >

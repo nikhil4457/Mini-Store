@@ -27,7 +27,6 @@ import { useAppDispatch, useAppSelector } from "@/app/hooks";
 import { useLogout } from "@/hooks/useAuth";
 import { useCart } from "@/hooks/useCart";
 import { setMobileMenuOpen } from "@/store/uiSlice";
-import MusicToggle from "./MusicToggle";
 
 export default function Navbar() {
   const dispatch = useAppDispatch();
@@ -45,11 +44,11 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-400 items-center justify-between px-4">
-        <div className="flex items-center gap-1">
+      <div className="mx-auto flex h-20 max-w-400 items-center justify-between px-4">
+        <div className="flex items-center gap-2">
           <Button
             variant="ghost"
-            size="icon"
+            size="lg"
             className="md:hidden"
             aria-label="Open menu"
             onClick={() => dispatch(setMobileMenuOpen(true))}
@@ -64,13 +63,25 @@ export default function Navbar() {
           </Link>
         </div>
 
-        <nav className="flex items-center gap-1">
+        <nav className="flex items-center gap-2">
           {/* Desktop-only links */}
-          <Button asChild variant="ghost" className="hidden md:inline-flex">
-            <Link to="/shop">Shop</Link>
+          <Button
+            asChild
+            variant="ghost"
+            size="lg"
+            className="hidden md:inline-flex"
+          >
+            <Link to="/shop" className="text-xl">
+              Shop
+            </Link>
           </Button>
 
-          <Button asChild variant="ghost" size="icon" className="relative">
+          <Button
+            asChild
+            variant="ghost"
+            size="lg"
+            className="relative text-xl"
+          >
             <Link to="/cart" aria-label={`Cart, ${count} items`}>
               <ShoppingCart className="h-5 w-5" />
               {count > 0 && (
@@ -85,7 +96,9 @@ export default function Navbar() {
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost">{user.name.split(" ")[0]}</Button>
+                  <Button variant="ghost" size="lg">
+                    {user.name.split(" ")[0]}
+                  </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48">
                   <DropdownMenuLabel className="truncate">
@@ -110,16 +123,15 @@ export default function Navbar() {
               </DropdownMenu>
             ) : (
               <>
-                <Button asChild variant="ghost">
+                <Button asChild variant="ghost" size="lg">
                   <Link to="/login">Sign in</Link>
                 </Button>
-                <Button asChild>
+                <Button asChild size="lg">
                   <Link to="/signup">Sign up</Link>
                 </Button>
               </>
             )}
           </div>
-          <MusicToggle />
           <ThemeToggle />
         </nav>
       </div>

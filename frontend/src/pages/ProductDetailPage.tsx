@@ -57,7 +57,12 @@ export default function ProductDetailPage() {
 
   return (
     <div>
-      <Button asChild variant="ghost" size="lg" className="mb-4 -ml-1">
+      <Button
+        asChild
+        variant="outline"
+        size="lg"
+        className="mb-4 h-10 text-sm border-0 card-hover"
+      >
         <Link to="/shop">
           <ArrowLeft /> Back to shop
         </Link>
@@ -87,8 +92,8 @@ export default function ProductDetailPage() {
         ))}
 
       {product && (
-        <div className="grid gap-8 md:grid-cols-2">
-          <div className="aspect-square overflow-hidden rounded-xl bg-muted">
+        <div className="flex flex-col gap-10 md:flex-row  md:items-center md:gap-8">
+          <div className=" overflow-hidden rounded-xl bg-muted   w-[75vw] m-auto md:aspect-square md:size-100">
             <img
               src={product.image}
               alt={product.name}
@@ -96,7 +101,7 @@ export default function ProductDetailPage() {
             />
           </div>
 
-          <div className="space-y-5">
+          <div className="space-y-5  flex-1">
             <div className="space-y-2">
               <p className="text-sm uppercase tracking-wide text-muted-foreground">
                 {product.brand}
@@ -122,7 +127,7 @@ export default function ProductDetailPage() {
 
             <AddToCartButton product={product} />
 
-            <div className="space-y-2 border-t pt-5">
+            <div className="space-y-3.5 border-t pt-5">
               <p className="text-sm">
                 <span className="text-muted-foreground">Category: </span>
                 <Link
@@ -134,7 +139,11 @@ export default function ProductDetailPage() {
               </p>
               <div className="flex flex-wrap gap-2">
                 {product.tags.map((tag) => (
-                  <Badge key={tag} variant="secondary">
+                  <Badge
+                    key={tag}
+                    variant="outline"
+                    className="h-8 text-xs text-center"
+                  >
                     {tag}
                   </Badge>
                 ))}

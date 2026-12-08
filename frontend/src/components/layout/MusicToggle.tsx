@@ -30,20 +30,21 @@ export default function MusicToggle() {
     <>
       <Button
         variant="ghost"
-        size="icon"
+        size="lg"
         onClick={toggle}
         aria-pressed={playing}
         aria-label={playing ? "Pause lofi music" : "Play lofi music"}
         title={playing ? "Pause music" : "Play lofi music"}
         className={cn(
-          "hover:border-2 hover:border-foreground",
-          playing && "bg-gray-500 hover:bg-gray-500 hover:dark:bg-gray-500",
+          // floats in the same spot on every page, above other content
+          "fixed bottom-10 right-10 z-50 rounded-full aspect-square  h-16 w-16 card-hover-big",
+          "border-2 border-transparent hover:border-foreground bg-gray-500 hover:bg-gray-500 dark:bg-gray-500 dark:hover:bg-gray-500 not-hover:bg-linear-to-br not-hover:from-gray-950/65  not-hover:via-gray-900/65 not-hover:to-gray-500/65 hover:cursor-pointer ",
         )}
       >
         <Music
           className={cn(
-            "h-5 w-5",
-            playing && "animate-[spin_3s_linear_infinite] text-primary",
+            "h-20 w-20 text-primary",
+            playing && "animate-[spin_3s_linear_infinite] ",
           )}
         />
       </Button>

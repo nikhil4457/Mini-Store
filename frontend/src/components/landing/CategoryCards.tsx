@@ -12,8 +12,9 @@ import { getErrorMessage } from "@/api/apiError";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import ErrorState from "@/components/common/ErrorState";
-import { useTheme } from "next-themes";
+// import { useTheme } from "next-themes";
 import { cn } from "cn";
+import { HOVER_BG_GRADIENT } from "@/lib/utils";
 
 // The API has no category images, so we map names to icons (with a fallback)
 const ICONS: Record<string, LucideIcon> = {
@@ -32,7 +33,7 @@ export default function CategoryCards() {
     refetch,
   } = useCategories();
 
-  const { resolvedTheme } = useTheme();
+  // const { resolvedTheme } = useTheme();
 
   return (
     <section className="space-y-6">
@@ -66,13 +67,13 @@ export default function CategoryCards() {
                 <Card
                   className={cn(
                     "items-center gap-2 px-4 py-6 text-center card-hover bg-transparent",
-                    resolvedTheme == "dark"
-                      ? "hover:bg-linear-to-br hover:from-gray-900/75  hover:via-gray-800/65 hover:to-gray-700/65"
-                      : "hover:bg-linear-to-br hover:from-amber-300/65  hover:via-amber-100/65 hover:to-amber-50/65",
+                    HOVER_BG_GRADIENT,
                   )}
                 >
                   <Icon className="h-8 w-8 text-primary" />
-                  <h3 className="font-medium">{c.name}</h3>
+                  <h3 className="font-bold text-base md:text-lg font-tt-chocolates">
+                    {c.name}
+                  </h3>
                   <p className="text-sm text-muted-foreground">
                     {c.count} products
                   </p>
