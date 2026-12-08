@@ -8,7 +8,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import EmptyState from "@/components/common/EmptyState";
 import ErrorState from "@/components/common/ErrorState";
-import { cn } from "cn";
 import { HOVER_BG_GRADIENT } from "@/lib/utils";
 
 export default function OrdersPage() {
