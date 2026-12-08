@@ -1,0 +1,688 @@
+MINI ONLINE STORE - API ENDPOINT GUIDE
+======================================
+
+Base URL (dev):  http://localhost:5000/api     (from React, just use "/api/..." via the Vite proxy)
+Base URL (prod): same origin as the website, "/api/..."
+
+All requests and responses use JSON.
+For any request with a body, send the header:  Content-Type: application/json
+
+
+TABLE OF CONTENTS
+-----------------
+ 0. Rules that apply to every endpoint
+ 1. Shared data shapes (User, Product, Cart, Order)
+ 2. Health
+ 3. Auth        (signup, login, logout, me)
+ 4. Profile
+ 5. Products    (list + filters, categories, single product)
+ 6. Cart        (get, add, change quantity, remove)
+ 7. Orders      (states, list, place order, single order)
+ 8. Full error / status code cheat sheet
+ 9. Frontend tips and typical flows
+10. Gotchas checklist (read this before building the frontend)
+
+
+======================================================================
+0. RULES THAT APPLY TO EVERY ENDPOINT
+======================================================================
+
+SESSION COOKIE
+  Name:       sid
+  Set by:     POST /api/auth/signup and POST /api/auth/login
+  Cleared by: POST /api/auth/logout
+  Options:    httpOnly (JavaScript cannot read it), cookie lasts 7 days
+  The browser stores it and sends it automatically with every request.
+  You never read or write it in React. You only need to make sure fetch
+  sends it (see section 9).
+
+  Server-side the cookie value is a random id mapped to a user id, kept in
+  memory. IMPORTANT: the server-side session itself NEVER expires on its own.
+  Only the browser cookie has the 7-day limit. There is no "remember me" and
+  no refresh mechanism. A session ends when:
+    - the user logs out,
+    - the cookie expires after 7 days, or
+    - the server restarts (all sessions are wiped).
+  After a server restart the browser still holds the old cookie, but the
+  server no longer knows it. Result: GET /api/auth/me returns { "user": null }
+  and protected endpoints return 401. The frontend cannot detect this in
+  advance. It only finds out when a call returns 401 or "user": null, so
+  treat ANY 401 from a protected endpoint as "signed out" (see section 9).
+
+AUTH LEVELS (used in the endpoint descriptions below)
+  Public         = anyone can call it
+  Sign-in needed = requires a valid "sid" cookie, otherwise 401
+
+ERROR RESPONSE SHAPE (all errors look like this)
+  {
+    "message": "Human-readable summary",
+    "errors": { "fieldName": "Message for that field" }   <- only present for field/validation errors
+  }
+  Use "message" for a general alert/toast.
+  Use "errors" to show a message under each form input.
+
+UNKNOWN ROUTE
+  Any /api URL that does not exist returns 404:
+  { "message": "Route not found: GET /api/whatever" }
+
+BAD JSON BODY
+  400 { "message": "Request body is not valid JSON." }
+
+BODY TOO LARGE
+  The server accepts request bodies up to about 100 KB.
+  Anything bigger returns:
+  413 { "message": "Request body is too large." }
+  (You will not hit this with normal forms. It is mentioned so it is not a mystery.)
+
+OTHER CLIENT ERRORS FROM EXPRESS
+  A few malformed requests are rejected by Express itself before reaching
+  our code, for example a URL with broken percent-encoding (400) or an
+  unsupported content encoding (415). They come back with the same status
+  code and a generic message:
+  4xx { "message": "Invalid request." }
+
+UNEXPECTED SERVER PROBLEM
+  500 { "message": "Something went wrong. Please try again." }
+
+TYPES MATTER: NUMBERS MUST BE NUMBERS, TEXT MUST BE STRINGS
+  Numbers in JSON bodies must be real numbers, not strings:
+    Correct: { "productId": 5, "quantity": 2 }
+    Wrong:   { "productId": "5", "quantity": "2" }     (rejected with 400)
+
+  The reverse is just as important. These fields must be STRINGS:
+    name, email, phone, password, fullName, addressLine1, addressLine2,
+    city, state, pincode, deliveryNotes
+    Correct: { "phone": "7769868825", "pincode": "411017" }
+    Wrong:   { "phone": 7769868825,   "pincode": 411017 }
+  If you send a number where a string is expected, the server treats the
+  field as EMPTY and returns a confusing "... is required." message even
+  though you did send a value. Keep these fields as strings in your React
+  form state. (Values from <input> elements are already strings, so this
+  only goes wrong if you convert them yourself, for example Number(phone).)
+
+PASSWORDS ARE NOT TRIMMED
+  Every other text field has leading/trailing spaces removed by the server,
+  but passwords are used exactly as typed. "Secret123 " (trailing space) and
+  "Secret123" are different passwords. Do NOT call .trim() on the password
+  in the frontend, and do not rely on the user's spaces being ignored.
+
+
+======================================================================
+1. SHARED DATA SHAPES
+======================================================================
+
+User (called "PublicUser": the password is never sent to the client)
+  {
+    "id": "b1c2...uuid",
+    "name": "Nikhil Soni",
+    "email": "nikhil@example.com",      // always lowercase
+    "phone": "7769868825",
+    "createdAt": "2026-12-04T10:15:30.000Z"
+  }
+
+Product
+  {
+    "id": 1,
+    "name": "Aurora Wireless Headphones",
+    "description": "Over-ear Bluetooth headphones...",
+    "price": 4999,                     // selling price in INR
+    "originalPrice": 6999,             // OPTIONAL: only present if discounted
+    "category": "Electronics",
+    "brand": "Aurora",
+    "rating": 4.5,                     // 0 to 5
+    "reviewCount": 328,
+    "stock": 25,                       // 0 = out of stock
+    "image": "https://picsum.photos/seed/aurora-headphones/600/600",
+    "tags": ["audio", "wireless", "headphones"],
+    "featured": true                   // use this for the landing page
+  }
+  "image" is a full external URL (placeholder photos). Use it directly as the
+  <img src>. The images are random placeholders and will not match the product.
+
+Categories in the data: "Electronics", "Fashion", "Home & Living",
+"Fitness & Outdoors".
+
+Cart (always returned as a full cart, ready to display)
+  {
+    "items": [
+      {
+        "product": { ...full Product object... },   // includes the live "stock"
+        "quantity": 2,
+        "lineTotal": 9998               // product.price * quantity
+      }
+    ],
+    "totalItems": 2,                    // sum of quantities (use for navbar badge)
+    "subtotal": 9998
+  }
+
+Order
+  {
+    "id": "ORD-3F9A1C2B",
+    "userId": "b1c2...uuid",
+    "items": [
+      {
+        "productId": 8,
+        "name": "Everyday Cotton T-Shirt",
+        "image": "https://picsum.photos/...",
+        "price": 599,
+        "quantity": 2,
+        "lineTotal": 1198
+      }
+    ],
+    "delivery": {
+      "fullName": "Nikhil Soni",
+      "phone": "7769868825",
+      "email": "nikhil@example.com",
+      "addressLine1": "12 MG Road",
+      "addressLine2": "",               // "" if not given
+      "city": "Pune",
+      "state": "Maharashtra",
+      "pincode": "411017",
+      "deliveryNotes": ""               // "" if not given
+    },
+    "subtotal": 1198,
+    "shippingFee": 0,
+    "total": 1198,
+    "paymentMethod": "cod",             // cash on delivery
+    "status": "placed",
+    "placedAt": "2026-12-04T10:20:00.000Z"
+  }
+
+
+======================================================================
+2. HEALTH
+======================================================================
+
+GET /api/health
+  Use:      Check that the server is running (also useful for deployment checks).
+  Access:   Public
+  Input:    none
+  Success:  200  { "status": "ok" }
+
+
+======================================================================
+3. AUTH
+======================================================================
+
+----------------------------------------------------------------------
+POST /api/auth/signup
+----------------------------------------------------------------------
+  Use:      Create a new account. The user is signed in immediately
+            (cookie is set), so there is no need to call login afterwards.
+  Access:   Public
+  Body:     (all values are strings)
+    {
+      "name": "Nikhil Soni",
+      "email": "nikhil@example.com",
+      "phone": "7769868825",
+      "password": "Secret123"
+    }
+  Rules (all checked by the server):
+    name      required, 2 to 50 characters (spaces at the ends are trimmed)
+    email     required, valid email format, up to 254 characters.
+              Stored in lowercase. (Spaces at the ends are trimmed.)
+    phone     required, 10-digit Indian mobile number starting with 6, 7, 8 or 9
+    password  required, 8 to 128 characters, at least one letter AND one number.
+              NOT trimmed (spaces count as characters).
+  Cookie:   SETS "sid"
+  Success:  201  { "user": <User> }
+  Errors:
+    400  Validation failed
+         { "message": "Please fix the errors and try again.",
+           "errors": { "email": "Enter a valid email address.", ... } }
+    409  Email already registered
+         { "message": "An account with this email already exists.",
+           "errors": { "email": "This email is already registered. Try signing in instead." } }
+         (the same email in different letter case also counts as a duplicate)
+
+----------------------------------------------------------------------
+POST /api/auth/login
+----------------------------------------------------------------------
+  Use:      Sign in with an existing account.
+  Access:   Public
+  Body:     (both values are strings)
+    {
+      "email": "nikhil@example.com",
+      "password": "Secret123"
+    }
+  Notes:    The email is trimmed and compared in lowercase.
+            The password is compared exactly as typed (no trimming).
+  Cookie:   SETS "sid"
+  Success:  200  { "user": <User> }
+  Errors:
+    400  Missing fields
+         { "message": "Please fix the errors and try again.",
+           "errors": { "email": "Email is required.", "password": "Password is required." } }
+    401  Wrong email OR wrong password (same message for both on purpose)
+         { "message": "Invalid email or password." }
+         (no "errors" object here: show this as a general form message)
+
+----------------------------------------------------------------------
+POST /api/auth/logout
+----------------------------------------------------------------------
+  Use:      Sign out. Deletes the session on the server and clears the cookie.
+  Access:   Public (works even if you are not signed in)
+  Body:     none
+  Cookie:   CLEARS "sid"
+  Success:  200  { "message": "Signed out." }
+
+----------------------------------------------------------------------
+GET /api/auth/me
+----------------------------------------------------------------------
+  Use:      "Who is signed in right now?" Call this when the React app first
+            loads, to restore the signed-in state after a page refresh.
+  Access:   Public
+  Input:    none (reads the "sid" cookie automatically)
+  Success:  200 always
+              signed in:      { "user": <User> }
+              not signed in:  { "user": null }
+  Errors:   none for "not signed in". It is deliberately NOT a 401, so the
+            browser console has no red errors on every page load for guests.
+  Note:     "user": null also happens when the cookie is old/unknown, for
+            example right after the server restarted.
+
+
+======================================================================
+4. PROFILE
+======================================================================
+
+GET /api/users/profile
+  Use:      Data for the Profile page: the details the user signed up with.
+  Access:   Sign-in needed
+  Input:    none
+  Success:  200  { "user": <User> }
+  Errors:   401  { "message": "Please sign in to continue." }
+                 (redirect the user to the login page)
+
+
+======================================================================
+5. PRODUCTS  (all public)
+======================================================================
+
+----------------------------------------------------------------------
+GET /api/products
+----------------------------------------------------------------------
+  Use:      Product listing page, with filtering, searching and sorting.
+            Also used for the landing page (see tip below).
+  Access:   Public
+  Query params (ALL optional, combine freely):
+    category    exact category name, case-insensitive
+                e.g. category=Fashion
+    search      text matched against name, description, category, brand and tags
+                e.g. search=wireless
+    minPrice    number >= 0
+    maxPrice    number >= 0 (must be >= minPrice)
+    minRating   number from 0 to 5. Returns products rated at least this.
+    inStock     "true" = only in-stock products. "false" = no filtering.
+    sort        one of: price-asc | price-desc | rating | name-asc
+                (no sort = original order in the data file)
+  EMPTY VALUES ARE IGNORED: a param that is empty or only spaces counts as
+    "not provided". So /api/products?search=&category= behaves exactly like
+    /api/products. This means you can send your filter state as-is without
+    removing empty fields. Only INVALID values (like minPrice=abc) cause a 400.
+  Examples:
+    /api/products
+    /api/products?category=Fashion&sort=price-asc
+    /api/products?search=wireless&maxPrice=4000
+    /api/products?inStock=true&minRating=4.5
+    /api/products?category=Home%20%26%20Living      <- see encoding note
+  ENCODING NOTE: category names contain spaces and "&" ("Home & Living").
+    Build query strings with URLSearchParams (or encodeURIComponent) so they
+    are encoded correctly. A raw "&" would be read as a new parameter and
+    break the filter.
+  Success:  200
+    {
+      "products": [ <Product>, <Product>, ... ],
+      "total": 24                       // number of products returned
+    }
+    No matches is NOT an error: you get { "products": [], "total": 0 }.
+    Show an "empty state" message in the UI.
+  Errors:
+    400  Bad filter values
+         { "message": "Invalid filter values",
+           "errors": { "minPrice": "minPrice must be a non-negative number",
+                       "minRating": "minRating must be a number between 0 and 5",
+                       "inStock": "inStock must be true or false",
+                       "sort": "sort must be one of: price-asc, price-desc, rating, name-asc" } }
+         (only the fields that are wrong appear in "errors". A range problem
+          shows as errors.minPrice: "minPrice cannot be greater than maxPrice")
+  Tip:  For the landing page's featured section, fetch /api/products and
+        keep items where featured === true (there are 6).
+  STOCK CHANGES: stock goes down every time an order is placed. Do not cache
+        the product list for long. Re-fetch products when the user returns to
+        the shop (and especially after placing an order) so "stock" and
+        "out of stock" labels stay accurate.
+
+----------------------------------------------------------------------
+GET /api/products/categories
+----------------------------------------------------------------------
+  Use:      Fill the category filter / category cards on the landing page.
+  Access:   Public
+  Input:    none
+  Success:  200
+    {
+      "categories": [
+        { "name": "Electronics", "count": 6 },
+        { "name": "Fashion", "count": 6 },
+        { "name": "Home & Living", "count": 6 },
+        { "name": "Fitness & Outdoors", "count": 6 }
+      ]
+    }
+
+----------------------------------------------------------------------
+GET /api/products/:id
+----------------------------------------------------------------------
+  Use:      Single product details page.
+  Access:   Public
+  URL param:
+    :id   the product's numeric id, e.g. /api/products/3
+  Success:  200  { "product": <Product> }
+  Errors:
+    400  { "message": "Product id must be a number" }          (e.g. /products/abc)
+    404  { "message": "Product not found" }                    (e.g. /products/999)
+
+
+======================================================================
+6. CART  (every cart endpoint needs sign-in)
+======================================================================
+
+The cart is stored on the server per user. Every cart endpoint returns the
+WHOLE updated cart, so in React you can simply replace your cart state with
+the response. Never calculate totals yourself, use "subtotal" from the server.
+
+Limits: at most 10 units of one product, and never more than the stock.
+Every cart endpoint can return:
+    401  { "message": "Please sign in to continue." }
+
+THE CART CAN GO OUT OF DATE (important for the cart page)
+  The server only stores { productId, quantity } per cart line. Stock is
+  checked when you ADD or CHANGE an item and again at checkout, but NOT when
+  you simply load the cart. So this can happen: you add 5 of a product, then
+  other shoppers buy it until only 2 are left (or 0). GET /api/cart still
+  returns your line with quantity 5 and no error.
+  Each cart line includes the live "product.stock", so the frontend can spot
+  this itself, with no extra request:
+      line.product.stock === 0            -> show "Out of stock, remove this item"
+      line.quantity > line.product.stock  -> show "Only N left, lower the quantity"
+  Consider disabling the Checkout button while any line has this problem.
+  POST /api/orders returns a 409 in these cases as the final safeguard, but
+  warning earlier gives a much better experience.
+
+----------------------------------------------------------------------
+GET /api/cart
+----------------------------------------------------------------------
+  Use:      Load the cart (cart page, navbar badge, checkout summary).
+  Access:   Sign-in needed
+  Input:    none
+  Success:  200  { "cart": <Cart> }
+            A new user gets { "cart": { "items": [], "totalItems": 0, "subtotal": 0 } }
+
+----------------------------------------------------------------------
+POST /api/cart/items
+----------------------------------------------------------------------
+  Use:      "Add to cart" button. If the product is already in the cart,
+            the quantity is increased (it does not create a second line).
+  Access:   Sign-in needed
+  Body:     (both values are numbers)
+    {
+      "productId": 1,
+      "quantity": 2          // OPTIONAL, defaults to 1
+    }
+  Rules:
+    productId  required, whole number >= 1
+    quantity   optional, whole number from 1 to 10
+  Success:  201  { "cart": <Cart> }
+  Errors:
+    400  Invalid body
+         { "message": "Please fix the errors and try again.",
+           "errors": { "productId": "A valid product id is required.",
+                       "quantity": "Quantity must be between 1 and 10." } }
+         (a quantity that is not a whole number gives
+          "Quantity must be a whole number.")
+    404  { "message": "Product not found." }
+    409  Out of stock:
+         { "message": "\"Echo Noise-Cancelling Earbuds\" is out of stock." }
+    409  Too many (the total after adding would exceed stock or 10):
+         { "message": "You can buy at most 10 of \"Aurora Wireless Headphones\"." }
+
+----------------------------------------------------------------------
+PATCH /api/cart/items/:productId
+----------------------------------------------------------------------
+  Use:      Change the quantity of an item that is already in the cart
+            (the + and - buttons). This SETS the quantity, it does not add to it.
+  Access:   Sign-in needed
+  URL param:
+    :productId   e.g. /api/cart/items/1
+  Body:     (number)
+    { "quantity": 5 }        // whole number from 1 to 10
+  Success:  200  { "cart": <Cart> }
+  Errors:
+    400  Invalid quantity   { "message": "...", "errors": { "quantity": "..." } }
+    400  { "message": "Product id must be a number." }
+    404  { "message": "This item is not in your cart." }
+    409  stock / maximum messages (same as above)
+  Note: To remove an item, use DELETE. Quantity 0 is NOT allowed.
+  Note: If a line is already over the available stock, even lowering it to a
+        quantity that is still above the stock is rejected with a 409.
+        Lower it to the stock amount or less (or delete the line).
+
+----------------------------------------------------------------------
+DELETE /api/cart/items/:productId
+----------------------------------------------------------------------
+  Use:      Remove an item from the cart completely.
+  Access:   Sign-in needed
+  URL param:
+    :productId   e.g. /api/cart/items/1
+  Body:     none
+  Success:  200  { "cart": <Cart> }
+  Errors:
+    400  { "message": "Product id must be a number." }
+    404  { "message": "This item is not in your cart." }
+
+
+======================================================================
+7. ORDERS  (every order endpoint needs sign-in)
+======================================================================
+
+Every order endpoint can return:
+    401  { "message": "Please sign in to continue." }
+
+----------------------------------------------------------------------
+GET /api/orders/states
+----------------------------------------------------------------------
+  Use:      Fill the "State" dropdown in the checkout form.
+  Access:   Sign-in needed
+  Input:    none
+  Success:  200  { "states": ["Andhra Pradesh", "Arunachal Pradesh", ... ] }
+            (36 states and union territories)
+
+----------------------------------------------------------------------
+GET /api/orders
+----------------------------------------------------------------------
+  Use:      List the signed-in user's past orders (an "My orders" page,
+            which is a nice optional extra).
+  Access:   Sign-in needed
+  Input:    none
+  Success:  200  { "orders": [ <Order>, ... ] }       newest first
+            No orders yet = { "orders": [] }
+
+----------------------------------------------------------------------
+POST /api/orders
+----------------------------------------------------------------------
+  Use:      Place the order (the "Place order" button on checkout).
+            The server takes the items from the user's SERVER CART, so the
+            body only contains delivery details. Never send prices, items
+            or totals.
+  Access:   Sign-in needed
+  Body:     (ALL values are strings, including phone and pincode)
+    {
+      "fullName": "Nikhil Soni",
+      "phone": "7769868825",
+      "email": "nikhil@example.com",
+      "addressLine1": "12 MG Road",
+      "addressLine2": "Near City Mall",     // OPTIONAL
+      "city": "Pune",
+      "state": "Maharashtra",               // must be one of GET /api/orders/states
+      "pincode": "411017",
+      "deliveryNotes": "Call before delivery"   // OPTIONAL
+    }
+  Rules:
+    fullName       required, 2 to 50 chars, letters/spaces and . ' - only
+    phone          required, 10-digit mobile starting with 6 to 9
+    email          required, valid email
+    addressLine1   required, 5 to 100 characters
+    addressLine2   optional, up to 100 characters
+    city           required, 2 to 50 chars, letters/spaces and . ' - only
+    state          required, must exactly match a name from the states list
+    pincode        required, 6 digits, cannot start with 0
+    deliveryNotes  optional, up to 200 characters
+  Pricing rules (calculated by the server):
+    shippingFee = 0 if subtotal >= 999, otherwise 99
+    total       = subtotal + shippingFee
+  What the server does, in order:
+    1. Checks the cart is not empty
+    2. Checks stock for EVERY item (nothing changes if any item fails)
+    3. Builds the order, reduces product stock, saves the order
+    4. Empties the user's cart
+  Success:  201  { "order": <Order> }
+            Use this to show the confirmation page. After this, GET /api/cart
+            returns an empty cart, so refresh your cart state. Product stock
+            has also dropped, so any cached product list is now out of date.
+  Errors:
+    400  Invalid details
+         { "message": "Please fix the errors and try again.",
+           "errors": { "phone": "Enter a valid 10-digit mobile number.",
+                       "pincode": "Enter a valid 6-digit pincode.", ... } }
+         Show each message under its own input.
+         (If you accidentally send a number instead of a string, that field
+          reports "... is required." See section 0.)
+    400  { "message": "Your cart is empty. Add something before checking out." }
+    409  { "message": "\"Product name\" is now out of stock. Please remove it from your cart." }
+    409  { "message": "Only 3 of \"Product name\" left. Please lower the quantity." }
+         (409 means the cart changed since the user last looked: send them
+          back to the cart page and show the message)
+
+----------------------------------------------------------------------
+GET /api/orders/:id
+----------------------------------------------------------------------
+  Use:      Order confirmation page / order details.
+  Access:   Sign-in needed
+  URL param:
+    :id   the order id, e.g. /api/orders/ORD-3F9A1C2B
+  Success:  200  { "order": <Order> }
+  Errors:
+    404  { "message": "Order not found." }
+         Also returned if the order belongs to a different user, so users
+         cannot discover other people's orders.
+
+
+======================================================================
+8. ERROR / STATUS CODE CHEAT SHEET
+======================================================================
+  200  OK
+  201  Created (signup, add to cart, place order)
+  400  Bad input (validation errors, bad id, empty cart, bad JSON,
+       undecodable URL)
+  401  Not signed in, or wrong email/password at login
+  404  Not found (product, order, cart item, unknown route)
+  409  Conflict (email already registered, out of stock, quantity limit)
+  413  Request body too large (over about 100 KB)
+  4xx  Any other client error raised by Express: { "message": "Invalid request." }
+  500  Unexpected server error
+
+HOW TO HANDLE THEM IN THE FRONTEND
+  - If response.ok is false, read the JSON body: it always has "message".
+  - If the body has "errors", show them under the matching form fields.
+  - 401 from a protected endpoint: the user is signed out. Clear the user
+    and cart state in React and send them to the login page
+    (except POST /api/auth/login, where 401 means wrong credentials).
+  - 409 on cart/checkout: show the message and reload the cart.
+
+
+======================================================================
+9. FRONTEND TIPS AND TYPICAL FLOWS
+======================================================================
+
+SENDING THE COOKIE
+  With the Vite proxy (dev) and Express serving React (production), the
+  frontend and API are the SAME ORIGIN. The browser then sends the "sid"
+  cookie automatically, with plain fetch("/api/...") and no extra options.
+  (If you ever call the API on a different origin, you would need
+  credentials: "include" plus CORS, but this project avoids that.)
+
+A SMALL FETCH HELPER (suggested)
+  Wrap fetch in one function that:
+    - sets Content-Type: application/json when there is a body
+    - parses the JSON response
+    - when !response.ok, throws an error carrying { status, message, errors }
+    - on a 401 from anything except login, clears the signed-in state
+  Then every page can handle loading, success and error the same way.
+
+TYPICAL FLOWS
+  App loads:
+    GET /api/auth/me
+      -> user set: also GET /api/cart (for the navbar badge)
+      -> user null: treat as guest
+
+  Landing page:
+    GET /api/products   (pick featured === true)
+    GET /api/products/categories
+
+  Shop page:
+    GET /api/products?category=...&search=...&sort=...   (rebuild on filter change)
+    Build the query with URLSearchParams. Empty values are safely ignored.
+
+  Product page:
+    GET /api/products/:id
+    "Add to cart" -> POST /api/cart/items
+       (if not signed in, send the user to login first)
+
+  Sign up / Sign in:
+    POST /api/auth/signup or /login  -> save returned user, then GET /api/cart
+    Do not trim the password.
+
+  Cart page:
+    GET /api/cart
+    +/- -> PATCH /api/cart/items/:productId
+    remove -> DELETE /api/cart/items/:productId
+    Always replace local cart state with the returned "cart".
+    Compare line.quantity with line.product.stock and warn the user.
+
+  Checkout:
+    GET /api/orders/states   (fill the dropdown)
+    GET /api/cart            (order summary + guard: empty cart -> redirect)
+    POST /api/orders         -> navigate to /order/:id with the returned order
+    After success: refresh the cart (now empty) and refetch products later.
+
+  Profile page:
+    GET /api/users/profile
+
+  Logout:
+    POST /api/auth/logout -> clear user and cart state in React
+
+DEV PROXY REMINDER (client/vite.config.ts)
+  Proxy "/api" to http://localhost:5000 so the browser thinks everything is
+  one origin.
+
+THINGS THAT RESET WHEN THE SERVER RESTARTS
+  Users, sessions (everyone gets signed out), carts, orders, and stock
+  changes. During development, you will need to sign up again after each
+  restart, and the browser will still hold a dead "sid" cookie until you do.
+
+
+======================================================================
+10. GOTCHAS CHECKLIST
+======================================================================
+  [ ] Numbers (productId, quantity) are sent as numbers, not strings.
+  [ ] Text fields (phone, pincode, etc.) are sent as strings, never numbers.
+  [ ] Never trim() the password in the frontend.
+  [ ] Build query strings with URLSearchParams ("Home & Living" has an "&").
+  [ ] Any 401 from a protected endpoint means "signed out": clear state.
+  [ ] GET /api/auth/me returning { "user": null } is normal, not an error.
+  [ ] Replace cart state with the cart returned by every cart call.
+  [ ] Never calculate totals in the frontend: use subtotal, shippingFee, total.
+  [ ] Cart lines can exceed live stock: check product.stock on the cart page.
+  [ ] Stock changes after every order: refetch products instead of caching.
+  [ ] Show "errors" under inputs and "message" as a general alert.
+  [ ] Handle empty results ({ "products": [] }) with an empty-state message.
+  [ ] Show loading and error states for every request.
